@@ -1,0 +1,8 @@
+node_modules/
+.env
+chatbot.db
+chatbot.db-journal
+chatbot.db-wal
+chatbot.db-shm
+images/
+*.log
