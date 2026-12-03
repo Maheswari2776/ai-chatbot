@@ -28,9 +28,17 @@ db.exec(`
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (conversation_id) REFERENCES conversations(id)
   );
+
+  -- Login sessions: browser cookie lo token untundi, ikkada daani hash matrame save avutundi
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );
 `);
 
-// Pata database ki kotha columns add chese helper (data ki em kaadu)
+// Pata database ki kotha columns add chese helper (pata data ki em kaadu)
 function addColumnIfMissing(table, column, definition) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all();
   if (!cols.some((c) => c.name === column)) {
@@ -38,10 +46,14 @@ function addColumnIfMissing(table, column, definition) {
   }
 }
 
-addColumnIfMissing('conversations', 'share_token', 'TEXT'); // share link kosam
-addColumnIfMissing('messages', 'image', 'TEXT'); // generated image file peru
-addColumnIfMissing('messages', 'edited', 'INTEGER DEFAULT 0'); // edit chesina message mark
+addColumnIfMissing('users', 'password_hash', 'TEXT'); // password (hash ga, original kaadu)
+addColumnIfMissing('conversations', 'share_token', 'TEXT');
+addColumnIfMissing('messages', 'edited', 'INTEGER DEFAULT 0');
 
-db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_share_token ON conversations(share_token)');
+db.exec(`
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_share_token ON conversations(share_token);
+  CREATE INDEX IF NOT EXISTS idx_conv_user ON conversations(user_id);
+  CREATE INDEX IF NOT EXISTS idx_msg_conv ON messages(conversation_id);
+`);
 
 module.exports = db;
